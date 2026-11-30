@@ -1,0 +1,31 @@
+# Works with no setup. To override any value, create a .env file (see .env.example).
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: studio
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-studio_dev_password}
+      POSTGRES_DB: studio
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U studio"]
+      interval: 3s
+      retries: 20
+  backend:
+    build: .
+    environment:
+      DATABASE_URL: postgres://studio:${DB_PASSWORD:-studio_dev_password}@db:5432/studio
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-before-going-live}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@studio.test}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin12345}
+      CANCEL_HOURS: ${CANCEL_HOURS:-24}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-STUDIO <no-reply@studio.test>}
+    ports: ["4000:4000"]
+    depends_on:
+      db: {condition: service_healthy}
+volumes:
+  pgdata:
